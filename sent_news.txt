@@ -6631,3 +6631,4 @@ VOO 股票：為何 Vanguard 標普 500 ETF 仍是明智的長期投資之選
 2026-12-01T07:30:53.517132+08:00||Nasdaq 100 extends its rebound as AI stocks and Tesla gain
 2026-12-01T08:31:06.855363+08:00||Samsung 加入人形機械人大戰挑戰Tesla Optimus！傳 CES 2027 首度亮相「巧手」竟用Galaxy 摺機技術製造
 2026-12-01T10:01:00.180333+08:00||SpaceX與Tesla合併可能於今年底或明年初達成協議
+2026-12-01T12:31:03.626844+08:00||WSJ：SpaceX併購Tesla 需溢價20% (11:56)
