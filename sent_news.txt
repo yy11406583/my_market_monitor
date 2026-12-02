@@ -6644,3 +6644,4 @@ VOO 股票：為何 Vanguard 標普 500 ETF 仍是明智的長期投資之選
 2026-12-02T02:31:08.058277+08:00||Bettors See a SpaceX-Tesla Tie-Up as Increasingly Likely -- WSJ
 2026-12-02T05:31:07.061588+08:00||Bettors See a SpaceX-Tesla Tie-Up as Increasingly Likely -- WSJ
 2026-12-02T07:30:59.784420+08:00||期權大單追蹤：一筆價值1426萬美元的QQQ認購期權多頭建倉
+2026-12-02T10:01:02.086537+08:00||Tesla Full Self-Driving 即將推出「指向前往」功能以提升精確導航體驗
