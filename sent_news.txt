@@ -6655,3 +6655,4 @@ VOO 股票：為何 Vanguard 標普 500 ETF 仍是明智的長期投資之選
 2026-12-03T03:10:27.633929+08:00||Tesla 自動駕駛系統將增強車主選擇停車位的功能
 2026-12-03T04:31:11.352626+08:00||Tesla, Google and Amazon Are Duking It Out With Robotaxis on the Streets of Miami
 2026-12-03T09:31:05.547687+08:00||Tesla、Google及Amazon在邁阿密街頭展開robotaxis競爭
+2026-12-03T12:01:09.211964+08:00||The Information：Tesla取消下一代汽車AI晶片開發計劃 (11:47)
