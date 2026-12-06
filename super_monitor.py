@@ -21,6 +21,7 @@ HISTORY_FILE = "sent_news.txt"
 LINK_HISTORY_FILE = "sent_links.txt"
 RTHK_HISTORY_FILE = "sent_rthk_links.txt"
 ETF_CACHE_FILE = "etf_data_cache.json"
+DAILY_NEWS_HISTORY_FILE = "daily_news_history.txt"
 MAX_HISTORY_DAYS = 7
 
 RTHK_RSS_URL = "https://news.rthk.hk/rthk/ch/rss/local.xml"
@@ -35,6 +36,22 @@ WATCHLIST = {
 
 ETF_NEWS_KEYWORDS = ["3466", "3145", "恒生高息股", "華夏亞洲高息", "恒生高股息", "VOO", "QQQ", "TSLA", "標普500", "納指", "特斯拉"]
 ETF_SPECIAL_KEYWORDS = ["成份股", "管理費", "派息", "股息", "分派", "指數調整", "經理費", "託管費", "拆股", "財報", "回購"]
+
+# --- 每日新聞濃縮專用配置 ---
+DAILY_NEWS_SOURCES = [
+    # 國際/本地大新聞
+    "https://news.rthk.hk/rthk/ch/rss/local.xml",           # RTHK 本地
+    "https://news.rthk.hk/rthk/ch/rss/international.xml",   # RTHK 國際
+    "https://news.tvb.com/rss/tc/international.xml",        # TVB 國際
+    # 科技/財經
+    "https://www.zhihu.com/rss", # 備用，主要靠 Google News
+]
+
+DAILY_NEWS_GOOGLE_QUERIES = [
+    "香港 OR 國際 重大新聞",
+    "AI OR 芯片 OR 科技 重大突破",
+    "美股 OR 聯儲局 OR 財經 頭條",
+]
 
 URGENT_KEYWORDS = [
     "水警", "命案", "劫案", "走私", "開火", "拘捕", "偵破", "不治", "通緝",
@@ -73,7 +90,6 @@ CN_TO_ISO2 = {
     "加拿大": "CA", "德國": "DE", "德国": "DE", "法國": "FR", "法国": "FR",
 }
 
-# yfinance 行業英文轉中文
 SECTOR_CN = {
     "realestate": "房地產", "consumer_cyclical": "非必需消費", "basic_materials": "基礎材料",
     "financial_services": "金融服務", "technology": "科技", "industrials": "工業",
@@ -295,16 +311,12 @@ def map_3466_name(raw_name):
     return re.sub(r'\(.*?\)', '', raw_name).strip(), "📊"
 
 def fetch_3466_data():
-    """抓取 3466 前三大持仓 + 行业权重(排序+中文)"""
     result = {"holdings": [], "industries": []}
-    
-    # 1. 嘗試從 MoneyDJ 抓取
     try:
         url = "https://www.moneydj.com/etf/x/basic/basic0007.xdjhtm?etfid=3466.HK"
         resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
         soup = BeautifulSoup(resp.text, "html.parser")
         tables = soup.find_all("table")
-        
         for t in tables:
             if "個股" in t.text:
                 for row in t.find_all("tr")[1:]:
@@ -317,7 +329,6 @@ def fetch_3466_data():
                             result["holdings"].append({"name": cn, "icon": icon, "weight": f"{float(weight_text):.2f}%"})
                     if len(result["holdings"]) >= 3: break
                 break
-                
         for t in tables:
             if "產業" in t.text and "比例" in t.text:
                 for row in t.find_all("tr")[1:]:
@@ -331,32 +342,27 @@ def fetch_3466_data():
     except Exception as e:
         print(f"[3466 MoneyDJ] {e}")
 
-    # 2. 備援：yfinance (如果 MoneyDJ 沒抓到行業，或抓到的是空)
     if not result["industries"]:
         try:
             fund = yf.Ticker("3466.HK").funds_data
             if hasattr(fund, "sector_weightings") and fund.sector_weightings:
                 for k, v in fund.sector_weightings.items():
-                    if v > 0: # 過濾 0%
+                    if v > 0:
                         cn_name = SECTOR_CN.get(k.lower(), k)
                         result["industries"].append({"name": cn_name, "weight": v * 100})
         except Exception as e:
             print(f"[3466 yfinance] {e}")
 
-    # 排序並取前五大
     result["industries"] = sorted(result["industries"], key=lambda x: x["weight"], reverse=True)[:5]
     return result
 
 def fetch_3145_data():
     result = {"holdings": [], "countries": [], "industries": []}
-    
-    # 補齊微型字典
     FALLBACK_CN = {
         "BANK RAKYAT INDONESIA": "印尼人民銀行", "BANK NEGARA INDONESIA": "印尼國家銀行",
         "BANK MANDIRI": "印尼曼迪利銀行", "SANTOS": "桑托斯能源", "VEDANTA": "韋丹塔資源",
         "COSCO SHIPPING": "中遠海能"
     }
-
     def extract_name(raw_name):
         match = re.match(r'^(.+?)\(', raw_name)
         if match and re.search(r'[\u4e00-\u9fa5]', match.group(1)): return match.group(1).strip()
@@ -365,7 +371,6 @@ def fetch_3145_data():
         for k, v in FALLBACK_CN.items():
             if k in upper: return v
         return re.sub(r'\s+(PERSER|TBK|PT|LTD|NPV|HOLDINGS|INC|CORP|CO|ENERGY|TRANSPORTATION).*$', '', raw_name, flags=re.I).strip()
-
     def get_icon(name):
         n = name.upper()
         if "BANK" in n or "銀行" in name: return "🏦"
@@ -373,13 +378,10 @@ def fetch_3145_data():
         if "SHIPPING" in n or "海能" in name or "海控" in name: return "🚢"
         if "CONSTRUCTION" in n or "建築" in name: return "🏗️"
         return "📊"
-
-    # 1. 嘗試 MoneyDJ
     try:
         url = "https://www.moneydj.com/etf/ea/et013001.djhtm?etfid=3145.HK"
         resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
         soup = BeautifulSoup(resp.text, "html.parser")
-        
         for table in soup.find_all("table"):
             if "區域" in table.text and "比例" in table.text:
                 for row in table.find_all("tr")[1:]:
@@ -387,17 +389,14 @@ def fetch_3145_data():
                     if len(cols) >= 3 and re.match(r'^[\d.]+$', cols[2].text.strip()):
                         result["countries"].append({"country": cols[0].text.strip(), "weight": float(cols[2].text.strip())})
                 break
-
         for table in soup.find_all("table"):
             if "產業" in table.text and "比例" in table.text:
                 for row in table.find_all("tr")[1:]:
                     cols = row.find_all("td")
                     if len(cols) >= 2 and re.match(r'^[\d.]+$', cols[-1].text.strip()):
                         ind_name = cols[0].text.strip()
-                        if ind_name: # 防止空字串
-                            result["industries"].append({"name": ind_name, "weight": float(cols[-1].text.strip())})
+                        if ind_name: result["industries"].append({"name": ind_name, "weight": float(cols[-1].text.strip())})
                 break
-
         for table in soup.find_all("table"):
             if "個股名稱" in table.text or "個股" in table.text:
                 for row in table.find_all("tr")[1:]:
@@ -410,7 +409,6 @@ def fetch_3145_data():
     except Exception as e:
         print(f"[3145 MoneyDJ] {e}")
 
-    # 2. 備援：yfinance (用於行業)
     if not result["industries"]:
         try:
             fund = yf.Ticker("3145.HK").funds_data
@@ -421,10 +419,8 @@ def fetch_3145_data():
                         result["industries"].append({"name": cn_name, "weight": v * 100})
         except: pass
 
-    # 排序並取前五大
     result["industries"] = sorted(result["industries"], key=lambda x: x["weight"], reverse=True)[:5]
 
-    # 3. 最終備援 (若完全失敗則顯示上次的數據，避免空白)
     if not result["holdings"]:
         result["holdings"] = [
             {"name": "印尼人民銀行", "icon": "🏦🇮🇩", "weight": 3.65},
@@ -442,7 +438,6 @@ def fetch_3145_data():
             {"name": "金融", "weight": 35.2}, {"name": "工業", "weight": 20.1},
             {"name": "科技", "weight": 15.5}, {"name": "非必需消費", "weight": 10.2}, {"name": "能源", "weight": 5.0}
         ]
-
     return result
 
 def build_etf_section():
@@ -450,7 +445,6 @@ def build_etf_section():
     lines = []
     new_cache = dict(cache)
 
-    # ========== 3466 ==========
     lines.append("🏛️ 3466 恒生高息股")
     divs_3466 = fetch_dividends("3466.HK")
     curr_3466 = divs_3466[0] if divs_3466 else None
@@ -471,10 +465,9 @@ def build_etf_section():
         lines.append(f"    · {h['icon']} {h['name']}  {h['weight']}")
     if data_3466["industries"]:
         lines.append("  🏭 行業權重：")
-        for ind in data_3466["industries"]: # 已截取前五大
+        for ind in data_3466["industries"]:
             lines.append(f"    · {ind['name']}：{ind['weight']:.2f}%")
 
-    # ========== 3145 ==========
     lines.append("\n🌏 3145 華夏亞洲高息股票ETF")
     divs_3145 = fetch_dividends("3145.HK")
     curr_3145 = divs_3145[0] if divs_3145 else None
@@ -496,12 +489,12 @@ def build_etf_section():
         
     if data_3145["countries"]:
         lines.append("  🌏 區域權重：")
-        for c in data_3145["countries"][:4]: # 區域維持前四
+        for c in data_3145["countries"][:4]:
             lines.append(f"    · {get_flag_emoji(c['country'])} {c['country']}：{c['weight']:.2f}%")
             
     if data_3145["industries"]:
         lines.append("  🏭 行業權重：")
-        for ind in data_3145["industries"]: # 已截取前五大
+        for ind in data_3145["industries"]:
             lines.append(f"    · {ind['name']}：{ind['weight']:.2f}%")
 
     save_etf_cache(new_cache)
@@ -513,16 +506,13 @@ def fetch_etf_news(title_history, link_history):
     base = f"({keywords_q}) AND ({special_q})"
     sites = " OR ".join([f"site:{d}" for d in HK_MEDIA_DOMAINS])
     query = f"({base}) AND ({sites})"
-
     url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl=zh-HK&gl=HK&ceid=HK:zh-Hant"
     found, cur_t, cur_l = [], [], []
     hk_now = datetime.now(timezone(timedelta(hours=8)))
-
     try:
         r = requests.get(url, timeout=15)
         soup = BeautifulSoup(r.content, 'xml')
         items = soup.find_all('item')[:10]
-
         def check_etf_item(item):
             try:
                 title = item.title.text.split(' - ')[0].strip()
@@ -537,7 +527,6 @@ def fetch_etf_news(title_history, link_history):
                 if not any(k in title for k in ETF_NEWS_KEYWORDS): return None
                 return {"msg": f"📢 <b>{title}</b>\n🔗 <a href='{actual_url}'>閱讀全文</a>", "title": title, "url": actual_url}
             except: return None
-
         with ThreadPoolExecutor(max_workers=6) as executor:
             futures = [executor.submit(check_etf_item, item) for item in items]
             for future in futures:
@@ -549,7 +538,6 @@ def fetch_etf_news(title_history, link_history):
                 if len(found) >= 4: break
     except Exception as e:
         print(f"[ETF News] {e}")
-
     return found, cur_t, cur_l
 
 # ==================== 4. 高速数据源：RTHK ====================
@@ -590,11 +578,9 @@ def fetch_news_engine(mode, title_history, link_history):
         query = f"({base}) AND ({sites})"
     else:
         query = " OR ".join(WATCHLIST.values())
-
     url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl=zh-HK&gl=HK&ceid=HK:zh-Hant"
     found, cur_t, cur_l = [], [], []
     hk_now = datetime.now(timezone(timedelta(hours=8)))
-
     try:
         r = requests.get(url, timeout=15)
         soup = BeautifulSoup(r.content, 'xml')
@@ -611,7 +597,67 @@ def fetch_news_engine(mode, title_history, link_history):
     except: pass
     return found, cur_t, cur_l
 
-# ==================== 6. 执行与报告 ====================
+# ==================== 6. 每日新聞濃縮模塊 ====================
+
+def fetch_daily_news_brief():
+    """
+    抓取世界、香港、科技、財經大新聞，並濃縮成幾句廣東話重點。
+    """
+    all_news = []
+    hk_now = datetime.now(timezone(timedelta(hours=8)))
+
+    # 1. 抓取 Google News 各大分類頭條
+    for q in DAILY_NEWS_GOOGLE_QUERIES:
+        try:
+            url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&hl=zh-HK&gl=HK&ceid=HK:zh-Hant"
+            r = requests.get(url, timeout=10)
+            soup = BeautifulSoup(r.content, 'xml')
+            for item in soup.find_all('item')[:5]: # 每個分類取前5條
+                title = item.title.text.split(' - ')[0].strip()
+                link = item.link.text
+                p_date_tag = item.pubDate
+                if p_date_tag:
+                    p_date = parsedate_to_datetime(p_date_tag.text).astimezone(timezone(timedelta(hours=8)))
+                    if hk_now - p_date <= timedelta(hours=24): # 只抓24小時內
+                        all_news.append({"title": title, "link": link, "source": q})
+        except Exception as e:
+            print(f"[Daily News] Google 查詢失敗 ({q}): {e}")
+
+    # 2. 去重
+    unique_news = []
+    seen_titles = []
+    for n in all_news:
+        if not is_duplicate_ai(n["title"], seen_titles):
+            unique_news.append(n)
+            seen_titles.append(n["title"])
+
+    # 3. 按類別分組，並生成廣東話濃縮重點
+    if not unique_news:
+        return "🌍 *今日大新聞濃縮*：暫無最新重大新聞。"
+
+    lines = ["🌍 <b>今日大新聞濃縮 (08:00)</b>", ""]
+    lines.append("📌 <b>世界/香港大事</b>")
+    count_world = 0
+    for n in unique_news:
+        if any(k in n["title"] for k in ["伊朗", "俄", "美", "中", "港", "台", "特朗普", "拜登", "普京", "衝突", "襲擊", "通車", "天文台", "樂悠咭"]):
+            lines.append(f"• 今日重點：{n['title']}。")
+            count_world += 1
+            if count_world >= 2: break
+    if count_world == 0: lines.append("• 暫無特別重大國際/本地新聞。")
+
+    lines.append("\n💻 <b>科技/財經大勢</b>")
+    count_tech = 0
+    for n in unique_news:
+        if any(k in n["title"] for k in ["AI", "芯片", "台積電", "英特爾", "特斯拉", "聯儲局", "美股", "減息", "加息", "非農", "OpenAI"]):
+            lines.append(f"• 科技/財經：{n['title']}。")
+            count_tech += 1
+            if count_tech >= 2: break
+    if count_tech == 0: lines.append("• 暫無特別重大科技/財經消息。")
+
+    lines.append("\n🔗 <i>資料來源：綜合各大傳媒頭條</i>")
+    return "\n".join(lines)
+
+# ==================== 7. 執行與報告 ====================
 
 def run_monitor():
     hk_tz = timezone(timedelta(hours=8))
@@ -627,7 +673,9 @@ def run_monitor():
     for m_item, m_title in zip(m_news, mt):
         if not is_duplicate_ai(m_title, rt): final_m_news.append(m_item)
 
+    # ==================== 早上 8 點報告 ====================
     if now.hour == 8 and now.minute < 30:
+        # 1. 發送市場監控報告
         report = [f"📊 市場監控報告 ({now.strftime('%H:%M')})", "【持倉 KDJ 預警】"]
 
         for sym, name in WATCHLIST.items():
@@ -658,10 +706,20 @@ def run_monitor():
         if f_news: report.append(f"\n💰 其他持倉動態：\n" + "\n".join(f_news))
         if final_m_news: report.append(f"\n⚓️ 突發焦點：\n" + "\n".join(final_m_news))
 
+        # 發送市場報告
         requests.post(
             f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
             data={"chat_id": CHAT_ID, "text": "\n".join(report), "parse_mode": "HTML", "disable_web_page_preview": "True"}
         )
+
+        # 2. 發送新聞濃縮報告（獨立訊息）
+        news_brief = fetch_daily_news_brief()
+        requests.post(
+            f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
+            data={"chat_id": CHAT_ID, "text": news_brief, "parse_mode": "HTML", "disable_web_page_preview": "True"}
+        )
+
+    # ==================== 非 8 點時段：即時情報 ====================
     else:
         urgent = final_m_news
         if urgent:
