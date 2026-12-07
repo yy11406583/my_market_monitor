@@ -6713,3 +6713,5 @@ VOO 股票：為何 Vanguard 標普 500 ETF 仍是明智的長期投資之選
 2026-12-07T20:30:56.275953+08:00||【TSLA｜SPCX】Tesla盤前曾跌一成 與SpaceX合併談判終止 因估值等交易條款存在分歧
 2026-12-07T20:30:56.275953+08:00||Here's What Tesla Said About Canceling Merger Talks With SpaceX -- WSJ
 2026-12-07T20:30:56.275953+08:00||Tesla與SpaceX合併談判告吹
+2026-12-07T21:01:01.627307+08:00||【TSLA｜SPCX】Tesla特斯拉盤前急挫10% 與SpaceX合併正式告吹 馬斯克Plan B押注Terafab芯片？
+2026-12-07T21:01:01.627307+08:00||估值談不攏 Tesla、SpaceX合併暫告吹
