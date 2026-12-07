@@ -6718,3 +6718,4 @@ VOO 股票：為何 Vanguard 標普 500 ETF 仍是明智的長期投資之選
 2026-12-07T21:31:06.092285+08:00||SpaceX與Tesla業務合併終止 估值等條款存分歧 Tesla盤前一度跌逾10%
 2026-12-07T21:31:06.092285+08:00||無法就估值等條款達成一致 Tesla與SpaceX 合併談判終止
 2026-12-07T21:31:06.092285+08:00||Tesla plunged in pre-market trading, falling
+2026-12-07T22:01:05.688619+08:00||Tesla plunged in pre-market trading, falling
