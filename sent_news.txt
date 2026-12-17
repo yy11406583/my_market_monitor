@@ -6828,3 +6828,4 @@ VOO 股票：為何 Vanguard 標普 500 ETF 仍是明智的長期投資之選
 2026-12-17T18:01:13.057436+08:00||Tesla Options Spot-On: On December 16th, 1.62 Million Contracts Were Traded, With 5.74 Million Open Interest
 2026-12-17T20:31:13.045465+08:00||QQQ小額持倉，收益率暫時達到1.46%
 2026-12-18T02:31:05.969255+08:00||AMD單日飆升9%，QQQ 驚現死亡交叉，美股反彈了但市場仍未止血
+2026-12-18T04:01:23.662199+08:00||Tesla 計劃在奧蘭多設立 Robotaxi 中心 以吸引旅遊客羣
